@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AltFunds Global — Client Qualification Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111417;
+    --surface2: #181c20;
+    --border: #1e2329;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --gold-dim: rgba(201, 168, 76, 0.12);
+    --text: #e8e4dc;
+    --text-muted: #7a7872;
+    --text-dim: #4a4840;
+    --green: #3dbc88;
+    --red: #e05c5c;
+    --chat-agent: #15191e;
+    --chat-user: #1a2030;
+    --radius: 14px;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    overflow: hidden;
+  }
+
+  /* ─── Layout ─── */
+  .app {
+    display: grid;
+    grid-template-columns: 260px 1fr 280px;
+    grid-template-rows: 56px 1fr;
+    height: 100vh;
+    gap: 0;
+  }
+
+  /* ─── Header ─── */
+  header {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .logo-mark {
+    width: 28px; height: 28px;
+    background: var(--gold);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Serif Display', serif;
+    font-size: 13px;
+    color: #0a0c0f;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+
+  .logo-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: 16px;
+    letter-spacing: 0.02em;
+    color: var(--text);
+  }
+  .logo-text span { color: var(--gold); }
+
+  .header-badge {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ─── Sidebar ─── */
+  .sidebar {
+    grid-column: 1;
+    grid-row: 2;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 16px;
+    overflow-y: auto;
+  }
+
+  .sidebar-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 0 8px;
+    margin-bottom: 8px;
+  }
+
+  .flow-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    margin-bottom: 2px;
+    cursor: default;
+    transition: background 0.15s;
+    border: 1px solid transparent;
+  }
+
+  .flow-step.active {
+    background: var(--gold-dim);
+    border-color: rgba(201, 168, 76, 0.2);
+  }
+
+  .flow-step.done {
+    opacity: 0.5;
+  }
+
+  .step-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    width: 18px;
+    flex-shrink: 0;
+  }
+
+  .flow-step.active .step-num { color: var(--gold); }
+
+  .step-icon {
+    width: 22px; height: 22px;
+    border-radius: 5px;
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  .flow-step.active .step-icon {
+    background: var(--gold-dim);
+  }
+
+  .step-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .flow-step.active .step-label { color: var(--text); }
+
+  .step-connector {
+    width: 1px;
+    height: 10px;
+    background: var(--border);
+    margin: 0 0 0 27px;
+  }
+
+  /* ─── Chat ─── */
+  .chat-area {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+  }
+
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-track { background: transparent; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .message {
+    display: flex;
+    gap: 10px;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .message.user {
+    flex-direction: row-reverse;
+  }
+
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .avatar.agent {
+    background: var(--gold-dim);
+    border: 1px solid rgba(201, 168, 76, 0.25);
+    font-family: 'DM Serif Display', serif;
+    color: var(--gold);
+    font-size: 13px;
+  }
+
+  .avatar.user-av {
+    background: var(--chat-user);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .bubble {
+    max-width: 480px;
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+  }
+
+  .message.agent .bubble {
+    background: var(--chat-agent);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-top-left-radius: 4px;
+  }
+
+  .message.user .bubble {
+    background: var(--chat-user);
+    border: 1px solid rgba(201, 168, 76, 0.18);
+    color: var(--text);
+    border-top-right-radius: 4px;
+  }
+
+  .typing-indicator {
+    display: flex; align-items: center; gap: 4px;
+    padding: 14px 16px;
+    background: var(--chat-agent);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    border-top-left-radius: 4px;
+    width: fit-content;
+  }
+
+  .typing-dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    animation: typing 1.2s infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes typing {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-4px); opacity: 1; }
+  }
+
+  /* ─── Input ─── */
+  .chat-input-area {
+    padding: 16px 32px 20px;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px 4px 4px 16px;
+    transition: border-color 0.2s;
+  }
+
+  .input-row:focus-within {
+    border-color: rgba(201, 168, 76, 0.35);
+  }
+
+  #chat-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 14px;
+    padding: 8px 0;
+    caret-color: var(--gold);
+  }
+
+  #chat-input::placeholder { color: var(--text-dim); }
+  #chat-input:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  #send-btn {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: var(--gold);
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, transform 0.1s;
+    flex-shrink: 0;
+    color: #0a0c0f;
+  }
+
+  #send-btn:hover { background: var(--gold-light); }
+  #send-btn:active { transform: scale(0.94); }
+  #send-btn:disabled { background: var(--border); cursor: not-allowed; color: var(--text-dim); }
+
+  #send-btn svg { width: 16px; height: 16px; }
+
+  /* ─── Right Panel ─── */
+  .right-panel {
+    grid-column: 3;
+    grid-row: 2;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    padding: 20px 16px;
+    overflow-y: auto;
+  }
+
+  .panel-section {
+    margin-bottom: 24px;
+  }
+
+  .panel-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+  }
+
+  .var-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    background: var(--surface2);
+    border-radius: 7px;
+    margin-bottom: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .var-key {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .var-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--gold);
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .var-val.empty { color: var(--text-dim); font-style: italic; }
+
+  .api-log {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    line-height: 1.7;
+    white-space: pre;
+    overflow-x: auto;
+    display: none;
+  }
+
+  .api-log.visible { display: block; }
+
+  .api-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--green);
+    margin-bottom: 6px;
+  }
+
+  .outcome-badge {
+    display: none;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
+
+  .outcome-badge.qualified {
+    background: rgba(61, 188, 136, 0.1);
+    border: 1px solid rgba(61, 188, 136, 0.3);
+    color: var(--green);
+    display: block;
+  }
+
+  .outcome-badge.not-qualified {
+    background: rgba(224, 92, 92, 0.1);
+    border: 1px solid rgba(224, 92, 92, 0.3);
+    color: var(--red);
+    display: block;
+  }
+
+  /* ─── Quick Chips ─── */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .chip {
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .chip:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: var(--gold-dim);
+  }
+
+  /* ─── Scrollbar ─── */
+  .sidebar::-webkit-scrollbar,
+  .right-panel::-webkit-scrollbar { width: 3px; }
+  .sidebar::-webkit-scrollbar-thumb,
+  .right-panel::-webkit-scrollbar-thumb { background: var(--border); }
+
+  /* ─── Reset ─── */
+  #reset-btn {
+    width: 100%;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-top: 8px;
+  }
+  #reset-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 200px 1fr; }
+    .right-panel { display: none; }
+  }
+  @media (max-width: 620px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-mark">A</div>
+    <div class="logo-text">AltFunds <span>Global</span></div>
+    <div style="flex:1"></div>
+    <div class="header-badge">
+      <div class="status-dot"></div>
+      Agent Live
+    </div>
+  </header>
+
+  <!-- Sidebar: Flow Steps -->
+  <aside class="sidebar">
+    <div class="sidebar-label">Flow</div>
+    <div id="flow-steps"></div>
+  </aside>
+
+  <!-- Chat -->
+  <main class="chat-area">
+    <div class="chat-messages" id="messages"></div>
+    <div class="chat-input-area">
+      <div class="input-row">
+        <input type="text" id="chat-input" placeholder="Type a message…" autocomplete="off" />
+        <button id="send-btn" title="Send">
+          <svg viewBox="0 0 20 20" fill="currentColor">
+            <path d="M2.5 10l15-7-7 15-2-6z"/>
+          </svg>
+        </button>
+      </div>
+      <div class="chips" id="quick-chips"></div>
+    </div>
+  </main>
+
+  <!-- Right panel: Variables & API -->
+  <aside class="right-panel">
+    <div class="panel-section">
+      <div class="panel-title">Variables</div>
+      <div id="vars-panel">
+        <div class="var-row">
+          <span class="var-key">user_name</span>
+          <span class="var-val empty" id="v-name">null</span>
+        </div>
+        <div class="var-row">
+          <span class="var-key">investment_amount</span>
+          <span class="var-val empty" id="v-amount">null</span>
+        </div>
+        <div class="var-row">
+          <span class="var-key">lead_status</span>
+          <span class="var-val empty" id="v-status">null</span>
+        </div>
+        <div class="var-row">
+          <span class="var-key">email</span>
+          <span class="var-val empty" id="v-email">null</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-title">Outcome</div>
+      <div id="outcome-badge" class="outcome-badge">—</div>
+    </div>
+
+    <div class="panel-section" id="api-section" style="display:none">
+      <div class="panel-title">API Webhook</div>
+      <div class="api-label">▶ POST → webhook.site</div>
+      <div class="api-log" id="api-log"></div>
+    </div>
+
+    <button id="reset-btn">↺ Restart Conversation</button>
+  </aside>
+
+</div>
+
+<script>
+const STEPS = [
+  { icon: '👋', label: 'Welcome' },
+  { icon: '👤', label: 'Capture Name' },
+  { icon: '💵', label: 'Investment Amount' },
+  { icon: '⚡', label: 'Logic Check' },
+  { icon: '✅', label: 'Qualification Path' },
+  { icon: '🔌', label: 'API Webhook' },
+  { icon: '📧', label: 'Email Capture' },
+  { icon: '🏁', label: 'End' },
+];
+
+const STATE = {
+  step: 0,
+  name: null,
+  amount: null,
+  email: null,
+  qualified: null,
+  awaitingEmail: false,
+  done: false,
+};
+
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('chat-input');
+const sendBtn = document.getElementById('send-btn');
+const chipsEl = document.getElementById('quick-chips');
+const flowStepsEl = document.getElementById('flow-steps');
+const apiSection = document.getElementById('api-section');
+const apiLogEl = document.getElementById('api-log');
+
+function renderFlow() {
+  flowStepsEl.innerHTML = '';
+  STEPS.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'flow-step' +
+      (i === STATE.step ? ' active' : '') +
+      (i < STATE.step ? ' done' : '');
+    el.innerHTML = `
+      <span class="step-num">${String(i + 1).padStart(2, '0')}</span>
+      <span class="step-icon">${s.icon}</span>
+      <span class="step-label">${s.label}</span>`;
+    flowStepsEl.appendChild(el);
+    if (i < STEPS.length - 1) {
+      const conn = document.createElement('div');
+      conn.className = 'step-connector';
+      flowStepsEl.appendChild(conn);
+    }
+  });
+}
+
+function updateVars() {
+  document.getElementById('v-name').textContent = STATE.name || 'null';
+  document.getElementById('v-name').className = 'var-val' + (STATE.name ? '' : ' empty');
+  document.getElementById('v-amount').textContent = STATE.amount != null ? `$${STATE.amount.toLocaleString()}` : 'null';
+  document.getElementById('v-amount').className = 'var-val' + (STATE.amount != null ? '' : ' empty');
+  document.getElementById('v-status').textContent = STATE.qualified === null ? 'null' : STATE.qualified ? 'qualified_lead' : 'unqualified';
+  document.getElementById('v-status').className = 'var-val' + (STATE.qualified !== null ? '' : ' empty');
+  document.getElementById('v-email').textContent = STATE.email || 'null';
+  document.getElementById('v-email').className = 'var-val' + (STATE.email ? '' : ' empty');
+}
+
+function addMessage(role, text, delay = 0) {
+  return new Promise(resolve => {
+    setTimeout(() => {
+      const msg = document.createElement('div');
+      msg.className = `message ${role}`;
+      const avatar = document.createElement('div');
+      avatar.className = `avatar ${role === 'agent' ? 'agent' : 'user-av'}`;
+      avatar.textContent = role === 'agent' ? 'A' : '✦';
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = text;
+      msg.appendChild(avatar);
+      msg.appendChild(bubble);
+      messagesEl.appendChild(msg);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      resolve();
+    }, delay);
+  });
+}
+
+function showTyping() {
+  const el = document.createElement('div');
+  el.className = 'message agent';
+  el.id = 'typing';
+  el.innerHTML = `
+    <div class="avatar agent">A</div>
+    <div class="typing-indicator">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+    </div>`;
+  messagesEl.appendChild(el);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function hideTyping() {
+  const el = document.getElementById('typing');
+  if (el) el.remove();
+}
+
+async function agentSay(text, typingMs = 900) {
+  setInputDisabled(true);
+  showTyping();
+  await new Promise(r => setTimeout(r, typingMs));
+  hideTyping();
+  await addMessage('agent', text);
+  setInputDisabled(false);
+}
+
+function setInputDisabled(v) {
+  inputEl.disabled = v;
+  sendBtn.disabled = v;
+  if (!v) inputEl.focus();
+}
+
+function setChips(chips) {
+  chipsEl.innerHTML = '';
+  chips.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'chip';
+    btn.textContent = c;
+    btn.addEventListener('click', () => handleInput(c));
+    chipsEl.appendChild(btn);
+  });
+}
+
+function showOutcome(qualified) {
+  const el = document.getElementById('outcome-badge');
+  el.className = 'outcome-badge ' + (qualified ? 'qualified' : 'not-qualified');
+  el.textContent = qualified ? '✓ Qualified Lead' : '✗ Below Threshold';
+}
+
+function showApiLog(name, amount) {
+  const payload = {
+    name,
+    investment_amount: amount,
+    status: "qualified_lead",
+    timestamp: new Date().toISOString(),
+    source: "altfunds_agent"
+  };
+  apiSection.style.display = 'block';
+  apiLogEl.classList.add('visible');
+  apiLogEl.textContent = JSON.stringify(payload, null, 2);
+}
+
+async function handleInput(raw) {
+  const text = raw.trim();
+  if (!text || STATE.done) return;
+  setChips([]);
+  await addMessage('user', text);
+
+  // State machine
+  if (STATE.step === 1) {
+    // Capture name
+    STATE.name = text;
+    STATE.step = 2;
+    renderFlow(); updateVars();
+    await agentSay(`Nice to meet you, ${STATE.name}.\n\nWhat amount are you considering investing? (USD)`);
+    setChips(['$25,000', '$50,000', '$100,000', '$250,000']);
+
+  } else if (STATE.step === 2) {
+    // Capture amount
+    const raw2 = text.replace(/[$,\s]/g, '');
+    const num = parseFloat(raw2);
+    if (isNaN(num) || num <= 0) {
+      await agentSay("I couldn't quite parse that amount. Could you enter it as a number? For example: 75000");
+      setChips(['25000', '50000', '100000', '250000']);
+      return;
+    }
+    STATE.amount = num;
+    STATE.step = 3;
+    renderFlow(); updateVars();
+    await agentSay(`Got it — $${num.toLocaleString()}.\n\nLet me check your eligibility…`, 1400);
+
+    // Logic check
+    STATE.step = 4;
+    renderFlow();
+    STATE.qualified = num >= 50000;
+    STATE.step = 5;
+    renderFlow(); updateVars();
+    showOutcome(STATE.qualified);
+
+    if (STATE.qualified) {
+      await agentSay(`Great — based on that amount, you qualify for our managed investment programs.\n\nI'll log your information and connect you with an advisor.`, 600);
+      STATE.step = 6;
+      renderFlow();
+      showApiLog(STATE.name, STATE.amount);
+      await agentSay(`✓ Your profile has been submitted.\n\nAn advisor will review your information and reach out within 1 business day.`, 1200);
+    } else {
+      await agentSay(`Thanks for sharing that, ${STATE.name}.\n\nOur managed programs typically start at $50,000. However, we can send you educational resources and notify you when new opportunities become available.`, 600);
+    }
+
+    STATE.step = 7;
+    renderFlow();
+    STATE.awaitingEmail = true;
+    await agentSay("Would you like to receive investment insights and updates? If so, please share your email.", 800);
+    setChips(['No thanks']);
+
+  } else if (STATE.awaitingEmail) {
+    const isSkip = /no|skip|nope|not now/i.test(text);
+    if (!isSkip && text.includes('@')) {
+      STATE.email = text;
+      updateVars();
+      await agentSay(`Perfect — we'll send insights to ${STATE.email}.`);
+    } else if (!isSkip) {
+      await agentSay("That doesn't look like a valid email. No worries — we'll skip that for now.");
+    }
+    STATE.awaitingEmail = false;
+    STATE.step = 8;
+    STATE.done = true;
+    renderFlow();
+    await agentSay("Thank you for speaking with AltFunds Global.\n\nHave a great day. 🌟", 700);
+    setInputDisabled(true);
+    inputEl.placeholder = 'Conversation ended';
+  } else {
+    // Fallback
+    await agentSay("I may have misunderstood that. Could you please rephrase or re-enter the value?", 700);
+  }
+}
+
+async function init() {
+  STATE.step = 0;
+  STATE.name = null;
+  STATE.amount = null;
+  STATE.email = null;
+  STATE.qualified = null;
+  STATE.awaitingEmail = false;
+  STATE.done = false;
+
+  messagesEl.innerHTML = '';
+  chipsEl.innerHTML = '';
+  apiSection.style.display = 'none';
+  apiLogEl.classList.remove('visible');
+  apiLogEl.textContent = '';
+  const ob = document.getElementById('outcome-badge');
+  ob.className = 'outcome-badge';
+  ob.textContent = '—';
+  inputEl.placeholder = 'Type a message…';
+  inputEl.disabled = false;
+  sendBtn.disabled = false;
+  renderFlow();
+  updateVars();
+
+  await agentSay(`Welcome to AltFunds Global.\n\nI can quickly check if you're eligible for our investment programs and connect you with an advisor if appropriate.\n\nFirst, may I have your full name?`, 1000);
+  STATE.step = 1;
+  renderFlow();
+}
+
+// Events
+sendBtn.addEventListener('click', () => {
+  handleInput(inputEl.value);
+  inputEl.value = '';
+});
+
+inputEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    handleInput(inputEl.value);
+    inputEl.value = '';
+  }
+});
+
+document.getElementById('reset-btn').addEventListener('click', init);
+
+init();
+</script>
+</body>
+</html>
